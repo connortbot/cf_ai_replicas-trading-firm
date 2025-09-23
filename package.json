@@ -1,9 +1,9 @@
 {
-	"name": "vite-react-template",
-	"description": "A template for building a React application with Vite, Hono, and Cloudflare Workers",
+	"name": "replicas-trading-firm",
+	"description": "An AI-powered trading firm",
 	"private": true,
 	"cloudflare": {
-		"label": "Vite React Template",
+		"label": "Replicas Trading Firm",
 		"products": [
 			"Workers"
 		],

@@ -1,90 +1,45 @@
-# React + Vite + Hono + Cloudflare Workers
+# Replicas Trading Firm
 
-[![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/cloudflare/templates/tree/main/vite-react-template)
+A trading firm where the managers and employees are AI agents.
 
-This template provides a minimal setup for building a React application with TypeScript and Vite, designed to run on Cloudflare Workers. It features hot module replacement, ESLint integration, and the flexibility of Workers deployments.
+*NOTE: I have no actual professional experience with trading, so the main part to focus on here is the engineering, not the trades or portfolio results.*
 
-![React + TypeScript + Vite + Cloudflare Workers](https://imagedelivery.net/wSMYJvS3Xw-n339CbDyDIA/fc7b4b62-442b-4769-641b-ad4422d74300/public)
+Replicas Trading Firm is a trading firm where all the mid-level managers and employees are AI agents, orchestrated by a single human CEO (you!).
 
-<!-- dash-content-start -->
+## Infrastructure
 
-🚀 Supercharge your web development with this powerful stack:
+This project was made as a Cloudflare take home, but I kinda just used it as an excuse to make this.
 
-- [**React**](https://react.dev/) - A modern UI library for building interactive interfaces
-- [**Vite**](https://vite.dev/) - Lightning-fast build tooling and development server
-- [**Hono**](https://hono.dev/) - Ultralight, modern backend framework
-- [**Cloudflare Workers**](https://developers.cloudflare.com/workers/) - Edge computing platform for global deployment
+- **Frontend**: React + TypeScript + Vite for fast, modern UI
+- **Backend**: Hono framework running on Cloudflare Workers
+- **AI**: Cloudflare Agents SDK for intelligent agent orchestration  
+- **State Management**: Cloudflare Durable Objects for persistent trading firm state
+- **Trading API**: Alpaca Paper Trading API for realistic market simulation
 
-### ✨ Key Features
+## How It Works
 
-- 🔥 Hot Module Replacement (HMR) for rapid development
-- 📦 TypeScript support out of the box
-- 🛠️ ESLint configuration included
-- ⚡ Zero-config deployment to Cloudflare's global network
-- 🎯 API routes with Hono's elegant routing
-- 🔄 Full-stack development setup
-- 🔎 Built-in Observability to monitor your Worker
+1. Set up your trading firm with a unique ID (for simplicity, I did not make real authentication)
+2. Configure managers and employees
+3. Give your firm primary goals (e.g "reach 10% ROI in the first week")
+4. AI agents autonomously conduct market research, compile reports, and collaborate
+5. Managers present trading recommendations to you, the CEO, for final approval
 
-Get started in minutes with local development or deploy directly via the Cloudflare dashboard. Perfect for building modern, performant web applications at the edge.
+### Agent Hierarchy
+- **Managers**: Strategic AI agents responsible for task delegation and final trading decisions
+- **Employees**: Research-focused AI agents that gather market data and compile analysis reports
+Agents collaborate through message channels and sharing reports
 
-<!-- dash-content-end -->
+## Quick Start
 
-## Getting Started
-
-To start a new project with this template, run:
-
-```bash
-npm create cloudflare@latest -- --template=cloudflare/templates/vite-react-template
-```
-
-A live deployment of this template is available at:
-[https://react-vite-template.templates.workers.dev](https://react-vite-template.templates.workers.dev)
-
-## Development
-
-Install dependencies:
-
+### Development
 ```bash
 npm install
-```
-
-Start the development server with:
-
-```bash
 npm run dev
 ```
+Your trading firm will be available at [http://localhost:5173](http://localhost:5173)
 
-Your application will be available at [http://localhost:5173](http://localhost:5173).
-
-## Production
-
-Build your project for production:
-
-```bash
-npm run build
-```
-
-Preview your build locally:
-
-```bash
-npm run preview
-```
-
-Deploy your project to Cloudflare Workers:
-
+### Production Deployment
 ```bash
 npm run build && npm run deploy
-```
-
-Monitor your workers:
-
-```bash
 npx wrangler tail
 ```
-
-## Additional Resources
-
-- [Cloudflare Workers Documentation](https://developers.cloudflare.com/workers/)
-- [Vite Documentation](https://vitejs.dev/guide/)
-- [React Documentation](https://reactjs.org/)
-- [Hono Documentation](https://hono.dev/)
