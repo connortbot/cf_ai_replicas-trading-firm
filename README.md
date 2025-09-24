@@ -2,44 +2,25 @@
 
 A trading firm where the managers and employees are AI agents.
 
-*NOTE: I have no actual professional experience with trading, so the main part to focus on here is the engineering, not the trades or portfolio results.*
+*NOTE: I have no actual professional experience with trading, so the main part to 
+focus on here is the engineering, not the trades or portfolio results.*
 
-Replicas Trading Firm is a trading firm where all the mid-level managers and employees are AI agents, orchestrated by a single human CEO (you!).
+## Tech Stack
+- **Runtime**: Cloudflare Workers + Durable Objects (`agents` SDK)
+- **AI**: OpenRouter (`openai/gpt-4o:online`) for manager & employee prompts
+- **Trading**: Alpaca Paper Trading API
+- **Frontend**: React + Vite
 
-## Infrastructure
+## Workflow
+1. **Initialize** the firm: `POST /api/firm`
+2. **Submit an objective**: `POST /api/firm/:id/objective`
+3. **Manager** breaks work into tasks via `create_tasks`
+4. **Employees** execute tasks and save outputs with `perform_task`
+5. **Manager** reads results, logs a summary, and executes up to three trades
+6. **Inspect state/portfolio** via `GET /api/firm/:id/state` and `/portfolio`
 
-This project was made as a Cloudflare take home, but I kinda just used it as an excuse to make this.
-
-- **Frontend**: React + TypeScript + Vite for fast, modern UI
-- **Backend**: Hono framework running on Cloudflare Workers
-- **AI**: Cloudflare Agents SDK for intelligent agent orchestration  
-- **State Management**: Cloudflare Durable Objects for persistent trading firm state
-- **Trading API**: Alpaca Paper Trading API for realistic market simulation
-
-## How It Works
-
-1. Set up your trading firm with a unique ID (for simplicity, I did not make real authentication)
-2. Configure managers and employees
-3. Give your firm primary goals (e.g "reach 10% ROI in the first week")
-4. AI agents autonomously conduct market research, compile reports, and collaborate
-5. Managers present trading recommendations to you, the CEO, for final approval
-
-### Agent Hierarchy
-- **Managers**: Strategic AI agents responsible for task delegation and final trading decisions
-- **Employees**: Research-focused AI agents that gather market data and compile analysis reports
-Agents collaborate through message channels and sharing reports
-
-## Quick Start
-
-### Development
+## Local Dev
 ```bash
 npm install
 npm run dev
-```
-Your trading firm will be available at [http://localhost:5173](http://localhost:5173)
-
-### Production Deployment
-```bash
-npm run build && npm run deploy
-npx wrangler tail
 ```

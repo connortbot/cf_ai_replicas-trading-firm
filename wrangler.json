@@ -30,8 +30,4 @@
 			]
 		}
 	],
-	"vars": {
-		"ALPACA_API_KEY": "PK1MQ83DUCUWUFS7LV3V",
-		"ALPACA_API_SECRET": "K8FaMjaQbaJ1UQOU4CM2xDPTbeAqeW78Cr4cI6p7"
-	}
 }

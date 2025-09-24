@@ -1,66 +1,60 @@
-import { Hono } from "hono";
-import { TradingFirmAgent } from "./lib/agents/TradingFirmAgent";
-
-interface Env {
-  TradingFirmAgent: DurableObjectNamespace;
-  ALPACA_API_KEY: string;
-  ALPACA_API_SECRET: string;
-}
+import { Hono } from 'hono';
+import { getAgentByName } from 'agents';
+import { Env, TradingFirmAgent } from './lib/agents/TradingFirm';
 
 const app = new Hono<{ Bindings: Env }>();
 
-// Health check
-app.get("/api/", (c) => c.json({ name: "Replicas Trading Firm", status: "running" }));
+app.get("/api/", (c) => c.json({ name: "Replicas", status: "running" }));
 
-// Create trading firm
-app.post("/api/firm", async (c) => {
-  const { firmId, objectives } = await c.req.json();
+app.get('/trading-firm/:id', async (c) => {
+  const id = c.req.param('id');
+  if (!id) return Response.json({ msg: 'missing id' }, { status: 400 });
+
+  const agent = await getAgentByName<Env, TradingFirmAgent>(c.env.TradingFirmAgent, id);
+
+  return await agent.fetch(c.req.raw);
+});
+
+
+app.post("/api/firm/:id", async (c) => {
+  const id = c.req.param('id');
+  if (!id) return Response.json({ msg: 'missing id' }, { status: 400 });
   
-  // Get the Durable Object for this firm ID
-  const id = c.env.TradingFirmAgent.idFromName(firmId);
-  const agent = c.env.TradingFirmAgent.get(id);
+  const { objectives } = await c.req.json();
   
-  // Initialize the firm
+  const agent = await getAgentByName<Env, TradingFirmAgent>(c.env.TradingFirmAgent, id);
   await agent.initializeAlpaca(c.env.ALPACA_API_KEY, c.env.ALPACA_API_SECRET);
-  const firm = await agent.initialize(firmId, objectives);
-  
+  const firm = await agent.initialize(id, objectives);
   return c.json({ success: true, firm });
 });
 
-// Get firm messages
-app.get("/api/firm/:firmId/channel/:channel", async (c) => {
-  const firmId = c.req.param("firmId");
-  const channel = `#${c.req.param("channel")}`;
+app.post("/api/firm/:id/objective", async (c) => {
+  const id = c.req.param("id");
+  if (!id) return Response.json({ msg: 'missing id' }, { status: 400 });
   
-  const id = c.env.TradingFirmAgent.idFromName(firmId);
-  const agent = c.env.TradingFirmAgent.get(id);
-  
-  const messages = await agent.getChannelMessages(channel);
-  return c.json({ messages });
+  const { objective } = await c.req.json();
+
+  const agent = await getAgentByName<Env, TradingFirmAgent>(c.env.TradingFirmAgent, id);
+  const result = await agent.setObjective(objective);
+  return c.json(result);
 });
 
-// Send message
-app.post("/api/firm/:firmId/message", async (c) => {
-  const firmId = c.req.param("firmId");
-  const { channel, agent, content } = await c.req.json();
-  
-  const id = c.env.TradingFirmAgent.idFromName(firmId);
-  const firmAgent = c.env.TradingFirmAgent.get(id);
-  
-  const message = await firmAgent.sendMessage(channel, agent, content);
-  return c.json({ success: true, message });
+app.get("/api/firm/:id/state", async (c) => {
+  const id = c.req.param("id");
+  if (!id) return Response.json({ msg: 'missing id' }, { status: 400 });
+
+  const agent = await getAgentByName<Env, TradingFirmAgent>(c.env.TradingFirmAgent, id);
+  const state = await agent.getFirmState();
+  return c.json({ state });
 });
 
-// Get portfolio
-app.get("/api/firm/:firmId/portfolio", async (c) => {
-  const firmId = c.req.param("firmId");
-  
-  const id = c.env.TradingFirmAgent.idFromName(firmId);
-  const agent = c.env.TradingFirmAgent.get(id);
-  
+app.get("/api/firm/:id/portfolio", async (c) => {
+  const id = c.req.param("id");
+  if (!id) return Response.json({ msg: 'missing id' }, { status: 400 });
+
+  const agent = await getAgentByName<Env, TradingFirmAgent>(c.env.TradingFirmAgent, id);
   await agent.initializeAlpaca(c.env.ALPACA_API_KEY, c.env.ALPACA_API_SECRET);
   const portfolio = await agent.getPortfolio();
-  
   return c.json({ portfolio });
 });
 
