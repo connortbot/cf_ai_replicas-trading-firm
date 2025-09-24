@@ -4,3 +4,5 @@ list of ai prompts used
 
 - also used it to, honestly, vibe code a chunk of the trading firm code before I realized all of it
 was completely wrong, so I rewrote all the tool calling and stuff but it was still really messy as a result
+
+- generated the tool schemas in tools.ts, also built the original UI before i stylized it

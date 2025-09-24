@@ -1,4 +1,7 @@
 import { useState } from "react";
+import { useFirmState } from "./hooks/useFirmState";
+import { FirmStateDisplay } from "./components/FirmState/FirmStateDisplay";
+import { StatusIndicator } from "./components/ui/StatusIndicator";
 
 function App() {
   const [firmId, setFirmId] = useState("");
@@ -6,6 +9,8 @@ function App() {
   const [objective, setObjective] = useState("");
   const [logs, setLogs] = useState<string[]>([]);
   const [isProcessing, setIsProcessing] = useState(false);
+  
+  const { state, isLoading, error, isConnected, lastUpdate } = useFirmState(firmId);
 
   const appendLog = (message: string) => {
     setLogs((prev) => [
@@ -49,22 +54,6 @@ function App() {
       appendLog(`Error: ${error instanceof Error ? error.message : String(error)}`);
     } finally {
       setIsProcessing(false);
-    }
-  };
-
-  const getFirmState = async () => {
-    if (!firmId.trim()) return;
-    appendLog(`Fetching firm state for ${firmId}`);
-    try {
-      const res = await fetch(`/api/firm/${firmId}/state`);
-      if (!res.ok) {
-        appendLog("Failed to fetch firm state");
-        return;
-      }
-      const data = await res.json();
-      appendLog(`Firm state: ${data.state.tasks.length} tasks, ${data.state.taskResults.length} results`);
-    } catch (error) {
-      appendLog(`State fetch error: ${error instanceof Error ? error.message : String(error)}`);
     }
   };
 
@@ -142,9 +131,16 @@ function App() {
         </div>
 
         <div className="border border-orange-500 p-8">
-          <h3 className="text-xl font-bold text-orange-500 mb-4">
-            System Status & Data
-          </h3>
+          <div className="flex justify-between items-center mb-4">
+            <h3 className="text-xl font-bold text-orange-500">
+              System Status & Data
+            </h3>
+            <StatusIndicator 
+              isConnected={isConnected} 
+              lastUpdate={lastUpdate} 
+              isLoading={isLoading} 
+            />
+          </div>
           <div className="grid gap-3 md:grid-cols-2">
             <button
               onClick={() => {
@@ -158,13 +154,6 @@ function App() {
               API Status: {apiStatus}
             </button>
             <button
-              onClick={getFirmState}
-              disabled={!firmId.trim()}
-              className="p-4 bg-white border border-orange-500 text-black hover:bg-orange-500 hover:text-white disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
-            >
-              Get Firm State
-            </button>
-            <button
               onClick={getPortfolio}
               disabled={!firmId.trim()}
               className="p-4 bg-white border border-orange-500 text-black hover:bg-orange-500 hover:text-white disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
@@ -172,7 +161,16 @@ function App() {
               Get Portfolio
             </button>
           </div>
+          {error && (
+            <div className="mt-4 p-4 bg-red-50 border border-red-500 text-red-700">
+              <strong>Error:</strong> {error}
+            </div>
+          )}
         </div>
+
+        {state && (
+          <FirmStateDisplay state={state} />
+        )}
 
         <div className="border border-orange-500 p-8">
           <h3 className="text-xl font-bold text-orange-500 mb-4">
