@@ -15,7 +15,10 @@ import {
 import {
   CREATE_TASKS_TOOL,
   PERFORM_TASK_TOOL,
-  READ_TASK_RESULTS_TOOL
+  READ_TASK_RESULTS_TOOL,
+  EXECUTE_TRADE_TOOL,
+  GET_PORTFOLIO_TOOL,
+  GET_MARKET_DATA_TOOL
 } from "../utils/tools";
 
 export interface Env {
@@ -81,11 +84,13 @@ export class TradingFirmAgent extends Agent<Env, TradingFirmState> {
   async setObjective(objective: string) {
     console.log(`Setting objective: ${objective}`);
     const state = this.ensureState();
-    
+
     const updatedState: TradingFirmState = {
       ...state,
       objectives: objective,
-      objectiveHistory: [...state.objectiveHistory, objective],
+      objectiveHistory: state.objectives !== objective
+        ? [...state.objectiveHistory, objective]
+        : state.objectiveHistory,
       tasks: [],
       taskResults: []
     };
@@ -294,7 +299,7 @@ export class TradingFirmAgent extends Agent<Env, TradingFirmState> {
         tasks: state.tasks,
         results: state.taskResults
       }),
-      [READ_TASK_RESULTS_TOOL],
+      [READ_TASK_RESULTS_TOOL, EXECUTE_TRADE_TOOL, GET_PORTFOLIO_TOOL, GET_MARKET_DATA_TOOL],
       {
         read_task_results: async () => {
           const currentState = this.ensureState();
@@ -303,18 +308,91 @@ export class TradingFirmAgent extends Agent<Env, TradingFirmState> {
             ...task,
             status: "complete" as const
           }));
-          
+
           const updatedState: TradingFirmState = {
             ...currentState,
             tasks: updatedTasks
           };
           this.setState(updatedState);
-          
+
           return {
             success: true,
             incompleteTasks: incompleteTasks.length,
             totalTasks: updatedTasks.length
           };
+        },
+        execute_trade: async (args: { symbol: string; side: "buy" | "sell"; qty: number; type: "market" | "limit"; time_in_force: "day" | "gtc" }) => {
+          console.log(`🔄 Manager attempting to execute trade: ${args.side} ${args.qty} ${args.symbol} (${args.type})`);
+
+          if (!this.alpacaClient) {
+            console.error("❌ Alpaca client not initialized");
+            return { success: false, error: "Alpaca client not initialized", args };
+          }
+
+          try {
+            const result = await this.alpacaClient.createOrder(args);
+            console.log(`✅ Trade executed successfully:`, result);
+
+            const tradeExecution: TradeExecution = {
+              id: `trade_${args.symbol}_${Date.now()}`,
+              symbol: args.symbol,
+              side: args.side,
+              qty: args.qty,
+              timestamp: new Date().toISOString(),
+              note: `Manager executed ${args.side} order`
+            };
+
+            const currentState = this.ensureState();
+            this.setState({
+              ...currentState,
+              tradeLog: [...currentState.tradeLog, tradeExecution]
+            });
+
+            console.log(`📝 Trade logged with ID: ${tradeExecution.id}`);
+            return { success: true, order: result, tradeId: tradeExecution.id };
+          } catch (error) {
+            console.error(`❌ Trade execution failed:`, error);
+            return {
+              success: false,
+              error: `Trade execution failed: ${error}`,
+              args,
+              suggestion: "Check symbol validity, account balance, and market hours"
+            };
+          }
+        },
+        get_portfolio: async () => {
+          console.log(`📊 Manager requesting portfolio data`);
+          if (!this.alpacaClient) {
+            console.error("❌ Alpaca client not initialized");
+            return { error: "Alpaca client not initialized" };
+          }
+          try {
+            const portfolio = await this.getPortfolio();
+            console.log(`📊 Portfolio retrieved: $${portfolio.portfolioValue} value, ${portfolio.positions.length} positions`);
+            return portfolio;
+          } catch (error) {
+            console.error(`❌ Failed to get portfolio:`, error);
+            return { error: `Failed to get portfolio: ${error}` };
+          }
+        },
+        get_market_data: async (args: { symbol: string }) => {
+          console.log(`📈 Manager requesting market data for ${args.symbol}`);
+          if (!this.alpacaClient) {
+            console.error("❌ Alpaca client not initialized");
+            return { error: "Alpaca client not initialized", symbol: args.symbol };
+          }
+          try {
+            const marketData = await this.alpacaClient.getSnapshot(args.symbol);
+            console.log(`📈 Market data retrieved for ${args.symbol}:`, marketData);
+            return marketData;
+          } catch (error) {
+            console.error(`❌ Failed to get market data for ${args.symbol}:`, error);
+            return {
+              error: `Failed to get market data: ${error}`,
+              symbol: args.symbol,
+              suggestion: "Try a different symbol (e.g. AAPL, TSLA, SPY)"
+            };
+          }
         }
       }
     );

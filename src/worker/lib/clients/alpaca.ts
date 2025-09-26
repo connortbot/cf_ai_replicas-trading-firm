@@ -2,13 +2,15 @@ export class AlpacaClient {
   private apiKey: string;
   private apiSecret: string;
   private baseUrl: string;
+  private dataUrl: string;
 
   constructor(apiKey: string, apiSecret: string, paper = true) {
     this.apiKey = apiKey;
     this.apiSecret = apiSecret;
-    this.baseUrl = paper 
-      ? "https://paper-api.alpaca.markets" 
+    this.baseUrl = paper
+      ? "https://paper-api.alpaca.markets"
       : "https://api.alpaca.markets";
+    this.dataUrl = "https://data.alpaca.markets";
   }
 
   private getHeaders() {
@@ -33,6 +35,19 @@ export class AlpacaClient {
     return await response.json();
   }
 
+  private async makeDataRequest(endpoint: string, method = "GET") {
+    const response = await fetch(`${this.dataUrl}${endpoint}`, {
+      method,
+      headers: this.getHeaders()
+    });
+
+    if (!response.ok) {
+      throw new Error(`Alpaca Data API error: ${response.status} ${response.statusText}`);
+    }
+
+    return await response.json();
+  }
+
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   async getAccount(): Promise<any> {
     return await this.makeRequest("/v2/account");
@@ -44,7 +59,7 @@ export class AlpacaClient {
   }
 
   async getSnapshot(symbol: string) {
-    return await this.makeRequest(`/v2/stocks/${symbol}/snapshot`);
+    return await this.makeDataRequest(`/v2/stocks/${symbol}/snapshot`);
   }
 
   async createOrder(orderData: {
